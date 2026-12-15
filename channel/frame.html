@@ -1,0 +1,62 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script src="char.js"></script><script src="light.js"></script><script>
+const W=1080,H=1920,x=c.getContext('2d');
+const P2=(ctx,pts,col)=>{ctx.fillStyle=col;ctx.beginPath();pts.forEach(([a,b],i)=>i?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.fill();};
+const SUN=[250,780];
+// ---------- sky: flat bands (hard-edged), warm golden hour
+[['#f3c98b',0],['#efb877',260],['#e9a263',470],['#e08f56',640],['#d97d4c',760]].forEach(([c0,y])=>{x.fillStyle=c0;x.fillRect(0,y,W,H);});
+// sun disc + stepped halo rings (flat)
+[[330,'rgba(255,226,170,.18)'],[230,'rgba(255,230,180,.25)'],[150,'rgba(255,238,200,.35)']].forEach(([r,c0])=>{x.fillStyle=c0;x.beginPath();x.arc(...SUN,r,0,7);x.fill();});
+x.fillStyle='#fff3d6';x.beginPath();x.arc(...SUN,92,0,7);x.fill();
+// clouds: faceted, lit on the sun-facing (left/bottom) edge
+function cloud(cx,cy,s){P2(x,[[cx-160*s,cy],[cx-110*s,cy-50*s],[cx-40*s,cy-70*s],[cx+30*s,cy-90*s],[cx+120*s,cy-55*s],[cx+170*s,cy]],'#e7a77a');
+ P2(x,[[cx-160*s,cy],[cx-110*s,cy-50*s],[cx-60*s,cy-30*s],[cx-20*s,cy]],'#ffd9a8');P2(x,[[cx+60*s,cy-70*s],[cx+120*s,cy-55*s],[cx+170*s,cy],[cx+80*s,cy]],'#d38f68');}
+cloud(760,420,1.2);cloud(420,250,.8);cloud(900,700,.7);
+// ---------- far hills (atmospheric, light, low contrast)
+P2(x,[[0,1000],[180,900],[380,960],[560,870],[760,940],[960,860],[1080,900],[1080,1300],[0,1300]],'#d9a07a');
+P2(x,[[0,1000],[180,900],[230,1300],[0,1300]],'#e3b08a');P2(x,[[560,870],[620,1300],[500,1300]],'#e3b08a');
+// mid hills
+P2(x,[[0,1150],[260,1050],[520,1110],[800,1020],[1080,1090],[1080,1500],[0,1500]],'#a98a5d');
+P2(x,[[0,1150],[260,1050],[300,1500],[0,1500]],'#c3a06a');P2(x,[[800,1020],[860,1500],[740,1500]],'#c3a06a');
+P2(x,[[520,1110],[800,1020],[700,1500],[560,1500]],'#937750');
+// trees on mid hill: faceted, rim-lit on left
+function tree(px,py,h,c1,c2,rim){P2(x,[[px,py-h],[px+h*.3,py],[px-h*.3,py]],c1);P2(x,[[px,py-h],[px+h*.3,py],[px+h*.02,py]],c2);P2(x,[[px,py-h],[px-h*.3,py],[px-h*.24,py],[px-h*.02,py-h*.9]],rim);}
+[[120,1120,150],[190,1105,110],[860,1060,170],[950,1080,120],[1010,1075,140]].forEach(([a,b,h])=>tree(a,b,h,'#5d6a43','#47532f','#d6a85f'));
+// near ground: meadow with path
+P2(x,[[0,1420],[1080,1380],[1080,1920],[0,1920]],'#7f7a3f');
+P2(x,[[0,1420],[1080,1380],[1080,1430],[0,1480]],'#b5a052'); // sunlit crest
+P2(x,[[430,1920],[520,1430],[600,1425],[820,1920]],'#c99b66');P2(x,[[430,1920],[520,1430],[545,1430],[520,1920]],'#e2b582');
+// grass tufts: lit tips
+for(let i=0;i<40;i++){const gx=(i*97)%1080, gy=1500+((i*53)%400); if(gx>440&&gx<760&&gy>1500)continue; P2(x,[[gx-14,gy],[gx-4,gy-46],[gx+2,gy]],'#5f5c2c');P2(x,[[gx,gy],[gx+12,gy-34],[gx+16,gy]],'#6b6833');P2(x,[[gx-4,gy-46],[gx-7,gy-30],[gx-2,gy-30]],'#e9c27a');}
+// signpost with brass plate
+P2(x,[[205,1560],[225,1560],[225,1820],[205,1820]],'#5a3f2c');P2(x,[[205,1560],[212,1560],[212,1820],[205,1820]],'#a7744a');
+P2(x,[[120,1580],[320,1590],[330,1650],[118,1642]],'#6b4a33');P2(x,[[120,1580],[320,1590],[319,1600],[120,1592]],'#c78e58');
+P2(x,[[180,1602],[270,1606],[272,1630],[180,1627]],'#b88a3a');P2(x,[[180,1602],[220,1604],[205,1627],[180,1627]],'#e7bf62');
+// ---------- character on its own layer (for rim light + cast shadow)
+const CL=mk(W,H),cx=CL.getContext('2d');
+drawChar(cx,{x:680,y:1800,s:.98,expr:'cheerful',armL:[.25,.2],armR:[.1,.1],tilt:-.03,breath:.5});
+// long cast shadow away from the sun (flat, hard-edged)
+x.save();x.translate(680,1800);x.transform(1,0,-1.2,.28,0,0);x.translate(-680,-1800);x.globalAlpha=.35;
+const SH=mk(W,H),sh=SH.getContext('2d');sh.drawImage(CL,0,0);sh.globalCompositeOperation='source-in';sh.fillStyle='#3a2a20';sh.fillRect(0,0,W,H);x.drawImage(SH,0,0);x.restore();
+x.drawImage(CL,0,0);
+// warm-cool split: cool tint on the side away from the light, warm rim on the side facing it
+const cool=rimLayer(CL,-22,0,'#40527a',.0); // (computed but kept off; base shading already cool)
+const rim=rimLayer(CL,6,3,'#ffd59a',1); x.drawImage(rim.canvas,0,0);
+const rim2=rimLayer(CL,12,5,'#ff9f55',.55); x.save();x.globalAlpha=.55;x.drawImage(rim2.canvas,0,0);x.restore();
+// ---------- light pass
+godRays(x,...SUN,14,1900,'rgba(255,225,170,A)',.11,11);
+// bloom source: only light sources and lit edges, never bright surfaces (the white tee stays a surface)
+const B=mk(W,H),b=B.getContext('2d');
+b.fillStyle='#fff0c8';b.beginPath();b.arc(...SUN,120,0,7);b.fill();
+b.globalAlpha=.5;b.drawImage(rim.canvas,0,0);b.globalAlpha=1;
+b.fillStyle='#ffd27a';b.beginPath();b.arc(220,1610,40,0,7);b.fill();
+b.fillStyle='rgba(255,210,140,.5)';b.fillRect(0,1380,W,40);
+bloom(x,B,60,.8);bloom(x,B,16,.6);
+// sparkles: brass plate glint, dust motes in the beam
+sparkle(x,212,1608,46,'#fff1c4');sparkle(x,268,1612,18,'#fff1c4');
+let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+for(let i=0;i<26;i++){const t=r(),px=SUN[0]+t*700+r()*160-80,py=SUN[1]+t*700*0.75+r()*160-80;x.save();x.globalCompositeOperation='screen';x.fillStyle=`rgba(255,230,180,${.25+r()*.5})`;x.beginPath();x.arc(px,py,2+r()*5,0,7);x.fill();x.restore();}
+// grade: warm lift + vignette (soft, as with a lens)
+x.save();x.globalCompositeOperation='soft-light';x.fillStyle='rgba(255,170,90,.25)';x.fillRect(0,0,W,H);x.restore();
+const v=x.createRadialGradient(W/2,H*.55,H*.3,W/2,H*.55,H*.8);v.addColorStop(0,'rgba(40,20,10,0)');v.addColorStop(1,'rgba(40,20,10,.45)');x.fillStyle=v;x.fillRect(0,0,W,H);
+window.READY=true;
+</script></body></html>

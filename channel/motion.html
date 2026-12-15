@@ -1,0 +1,27 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script src="char.js"></script><script>
+const W=1080,H=1920,x=c.getContext('2d');
+const poly=(pts,col)=>{x.fillStyle=col;x.beginPath();pts.forEach(([a,b],i)=>i?x.lineTo(a,b):x.moveTo(a,b));x.closePath();x.fill();};
+let sd=7;const rnd=()=>(sd=(sd*16807)%2147483647)/2147483647;
+function ridge(n,y0,amp,seed,base,shade,hi,period){sd=seed;const pk=[];for(let i=0;i<n;i++)pk.push([i/n*period,y0-amp*(0.4+0.6*rnd())]);return{pk,base,shade,hi,period};}
+function drawRidge(R,off){const P=R.period;for(let k=-1;k<=Math.ceil(W/P)+1;k++){const ox=k*P-((off%P)+P)%P;const pts=R.pk.map(([a,b])=>[a+ox,b]);const n=pts.length;
+ for(let i=0;i<n;i++){const[a,b]=pts[i],[c2,d]=i+1<n?pts[i+1]:[pts[0][0]+P,pts[0][1]];const vx=(a+c2)/2,vy=Math.max(b,d)+(c2-a)*.35;
+  poly([[a,b],[vx,vy],[c2,d],[c2,H],[a,H]],R.base);poly([[a,b],[a+(c2-a)*.18,b+(vy-b)*.9],[a+(c2-a)*.05,H],[a,H]],R.shade);
+  if(R.hi)poly([[a,b],[a+(c2-a)*.12,b+28],[a+(c2-a)*.04,b+40]],R.hi);}}}
+const layers=[ridge(5,900,330,3,'#b9b1a0','#aaa392',null,1300),ridge(6,1060,300,11,'#8f9a86','#7d8a76','#a5ad96',1200),ridge(7,1220,240,29,'#5e7660','#4b6350','#73896f',1100)];
+const ease=t=>t<0?0:t>1?1:t*t*(3-2*t), win=(t,a,b,f=.25)=>ease((t-a)/f)*(1-ease((t-b)/f));
+window.render=t=>{
+ poly([[0,0],[W,0],[W,H],[0,H]],'#cdbfa6');poly([[0,0],[W,0],[W,460],[0,620]],'#c4b498');
+ x.fillStyle='#d9663b';x.beginPath();for(let i=0;i<8;i++){const a=i/8*Math.PI*2+t*.05;x.lineTo(800+Math.cos(a)*110,420+Math.sin(a)*110);}x.fill();
+ layers.forEach((R,i)=>drawRidge(R,t*(6+i*10)));
+ poly([[0,1500],[W,1470],[W,H],[0,H]],'#4b5f45');poly([[0,1500],[W,1470],[W,1500],[0,1535]],'#5c7253');poly([[0,1700],[W,1680],[W,H],[0,H]],'#3c4c38');
+ const wave=win(t,.8,2.6), talkOn=win(t,2.9,5.4,.1), sur=ease((t-5.7)/.15);
+ const talk=talkOn*Math.max(0,Math.sin(t*15)*.5+Math.sin(t*23)*.5);
+ const blinkT=[0.5,3.6,6.6].reduce((m,b)=>Math.max(m,1-Math.min(1,Math.abs(t-b)/.07)),0);
+ const expr=sur>.5?'surprised':(t>0.8&&t<5.5?'cheerful':'neutral');
+ const wv=Math.sin(t*12)*.35;
+ drawChar(x,{x:540,y:1640,s:1.25,breath:Math.sin(t*2.2)*.5+.5,bob:Math.sin(t*2.2)*3-sur*14,
+  expr,talk,blink:blinkT,tilt:Math.sin(t*1.3)*.03+wave*-.05+sur*.04,look:talkOn*.0,
+  armL:[.08+sur*.55,.05-sur*1.9],armR:[.08+wave*2.55+sur*.55,.05+wave*(0.9+wv)-sur*1.9]});
+};
+window.READY=true;
+</script></body></html>

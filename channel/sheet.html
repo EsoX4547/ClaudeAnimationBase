@@ -1,0 +1,8 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1920" height="1080"></canvas><script src="char.js"></script><script>
+const x=c.getContext('2d');x.fillStyle='#e4ddcd';x.fillRect(0,0,1920,1080);
+drawChar(x,{x:330,y:1010,s:.9,expr:'neutral'});
+const ex=['cheerful','determined','surprised','playful'];
+ex.forEach((e,i)=>{x.save();const cx=820+(i%2)*520, cy=i<2?470:1000;x.beginPath();x.rect(cx-240,cy-470,480,450);x.clip();x.fillStyle=['#d9cfb9','#d3c9b2'][i%2];x.fillRect(cx-240,cy-470,480,450);
+ drawChar(x,{x:cx,y:cy+1010, s:1.3,expr:e,armL:[0.1,0],armR:[0.1,0],tilt:e==='playful'?-.08:0,look:e==='playful'?.8:0});x.restore();});
+window.READY=true;
+</script></body></html>
